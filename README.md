@@ -2,6 +2,8 @@
 
 **Follow-up · [Lab 06 — mean and distribution forecasts](LAB06.md) · [Download PDF](results/SFO-Lab-06.pdf)**
 
+**Next · [Market plan](MARKET.md): score forecasts against Kalshi prices by hour, with the market's own pricing error as a predictor.**
+
 Kernel ridge reduced RMSE from 2.279°F for lagged trees to 2.135°F in the same development replay. The [daily forecasts](results/distribution_predictions.csv) include uncertainty, quantiles and six illustrative bin probabilities.
 
 **How much can an interpretable model improve a professional weather forecast at 9 a.m.?**
@@ -52,6 +54,7 @@ python -m unittest -v
 - [features.py](features.py) matches routine airport reports by timestamp, constructs the 14 original predictors and defines five feature groups.
 - [study.py](study.py) fits 21 specifications across 36 months. It saves [scores](results/scores.csv), [contrasts](results/contrasts.csv), centered spline contributions and [missing counts](results/missing.csv).
 - [lag.py](lag.py) uses historical walk-forward errors from July 2021 onward. Each monthly slope is estimated through the same training cutoff by regression through zero. The original errors stay separate from the adjusted series.
+- [market.py](market.py) scores market prices, market pricing error and model blends by hour once [market data](data/market/README.md) is collected. See [MARKET.md](MARKET.md).
 - [test_study.py](test_study.py) checks calendar coverage, input isolation, saved benchmarks and sensitivity to future labels and held-out covariates.
 
 ### Model details
@@ -62,4 +65,4 @@ The primary metric is mean squared error for estimating the conditional mean. Th
 
 ### Scope
 
-The historical replay uses archived observation timestamps and forecast issue cycles. Actual receipt times remain unverified. The IEM high is a proxy for the weather outcome used by an exchange. Forecast and settlement windows can differ. No 2026 observations, exchange prices or trading performance enter the analysis.
+The historical replay uses archived observation timestamps and forecast issue cycles. Actual receipt times remain unverified. The IEM high is a proxy for the weather outcome used by an exchange. Forecast and settlement windows can differ. Kalshi's SFO contract settled on the NWS climate report until August 13, 2026 and on The Weather Company's reported value from August 14. No 2026 observations, exchange prices or trading performance enter the analysis.
