@@ -34,7 +34,7 @@ def snapshot(reports, station, cut):
 def difference(a,b,k):
     return (a[k]-b[k]).where((a.ts-b.ts).abs()<=pd.Timedelta(minutes=30))
 
-def build():
+def build(extended=False):
     x = pd.read_csv(ROOT/'data/guidance.csv',parse_dates=['date'])
     assert pd.DatetimeIndex(x.date).equals(pd.date_range('2021-01-01','2025-12-31'))
     decision = (x.date+pd.Timedelta(hours=9)).dt.tz_localize('America/Los_Angeles').dt.tz_convert('UTC')
@@ -69,11 +69,28 @@ def build():
     gap = x.pressure_gap_hpa-difference(early,b,'mslp')
     x['gradient_change_3h'] = gap.where(x.pressure_change_3h.notna() &
         ((sac.ts-early.ts)-pd.Timedelta(hours=3)).abs().le(pd.Timedelta(minutes=30)))
-    for name,z in [('sjc',get('SJC')),('lvk',get('LVK')),('sac',sac)]:
+    sjc,lvk = get('SJC'),get('LVK')
+    for name,z in [('sjc',sjc),('lvk',lvk),('sac',sac)]:
         x[name+'_gap_f'] = difference(z,s,'tmpf')
     x['disagreement_f'] = x.signed_gap.abs()
     # Match the original panel's CSV serialization. Tiny rounding differences can
     # change which otherwise tied values are split by histogram trees.
     cols = BASE + sum(GROUPS.values(),[])
     x[cols] = pd.read_csv(StringIO(x[cols].to_csv(index=False)))
+    if extended:
+        x['sfo_north_kt'] = -s.sknt*np.cos(np.deg2rad(s.drct))
+        for name,z in [('sac',sac),('sjc',sjc),('oak',oak),('lvk',lvk)]:
+            x[name+'_wind_kt'] = z.sknt
+            if name in ('sac','sjc'):
+                x[name+'_westerly_kt'] = z.west
+        for name,col in [('nbm',x.nbs_forecast_f),('temp',s.tmpf),('dew',s.dwpf)]:
+            x[name+'_anomaly_f'] = col-col.shift().rolling(14,min_periods=5).mean()
+        x['nbm_change_f'] = x.nbs_forecast_f.diff()
+        x['warming_change_f'] = x.remaining_warming_f.diff()
+        # Use all eligible SFO reports in the archive for the physical floor.
+        local = r.ts.dt.tz_convert('America/Los_Angeles').dt.tz_localize(None)
+        minutes = local.dt.hour*60+local.dt.minute
+        eligible = r.station.eq('SFO') & minutes.between(240,509)
+        highs = r.tmpf[eligible].groupby(local[eligible].dt.normalize()).max()
+        x['morning_high_f'] = x.date.map(highs)
     return x

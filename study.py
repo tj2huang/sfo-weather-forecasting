@@ -92,13 +92,19 @@ def summary(p):
 def contrasts(p,block=14):
     pairs = [('gam_base','ridge_base'),('gam_base','trees_base')]
     pairs += [(m+'_'+k,m+'_base') for m in ['gam','ridge','trees'] for k in SPECS if k!='base']
-    idx = np.arange(len(p))//block
+    return paired_intervals({(m,b):(p.target_high_f-p[m])**2-(p.target_high_f-p[b])**2
+                             for m,b in pairs},block)
+
+def paired_intervals(differences,block=14):
+    """Mean loss differences for aligned dates, resampled in calendar blocks."""
+    size = len(next(iter(differences.values())))
+    idx = np.arange(size)//block
     n = idx.max()+1
     weights = np.random.default_rng(42).multinomial(n,np.full(n,1/n),size=10000)
+    counts = weights@np.bincount(idx)
     rows = []
-    for m,b in pairs:
-        d = (p.target_high_f-p[m])**2-(p.target_high_f-p[b])**2
-        boot = weights@d.groupby(idx).sum().values/(weights@np.bincount(idx))
+    for (m,b),d in differences.items():
+        boot = weights@pd.Series(d).groupby(idx).sum().values/counts
         rows.append([m,b,d.mean(),*np.quantile(boot,[.025,.975])])
     return pd.DataFrame(rows,columns=['model','reference','delta_mse','lo','hi'])
 

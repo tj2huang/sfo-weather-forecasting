@@ -1,5 +1,9 @@
 # Forecasting the daily high at San Francisco International Airport
 
+**Follow-up · [Lab 06 — mean and distribution forecasts](LAB06.md) · [Download PDF](results/SFO-Lab-06.pdf)**
+
+Kernel ridge reduced RMSE from 2.279°F for lagged trees to 2.135°F in the same development replay. The [daily forecasts](results/distribution_predictions.csv) include uncertainty, quantiles and six illustrative bin probabilities.
+
 **How much can an interpretable model improve a professional weather forecast at 9 a.m.?**
 
 A generalized additive model (GAM) reduced mean squared error by **5.3%** versus ridge regression using the same 14 predictors. The clearest nonlinear pattern is in the Sacramento–SFO pressure difference. Adding three inland temperatures helped the GAM more than any other feature group, but its incremental benefit is uncertain.
